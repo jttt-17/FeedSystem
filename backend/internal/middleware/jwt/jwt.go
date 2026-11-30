@@ -86,7 +86,7 @@ func check(c *gin.Context, claims *auth.Claims, tokenString string, accountRepo 
 
 		b, err := cache.GetBytes(cacheCtx, key)
 		if err == nil {
-			if string(b) == tokenString {
+			if string(b) != tokenString {
 				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "token has been revoked"})
 				return
 			}
