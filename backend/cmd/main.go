@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/jttt-17/feedsystem/backend/internal/middleware/rabbitmq"
 	rediscache "github.com/jttt-17/feedsystem/backend/internal/middleware/redis"
 
 	"github.com/joho/godotenv" //from dotenv import load_dotenv
@@ -48,6 +49,16 @@ func main() {
 	}
 	defer db.CloseDB(sqlDB)
 
+	//连接 RabbitMQ(可选，用于消息队列)
+	rmq, err := rabbitmq.NewRabbitMQ(&cfg.RabbitMQ)
+	if err != nil {
+		log.Printf("RabbitMQ config error (disabled): %v", err)
+		rmq = nil
+	} else {
+		defer rmq.Close()
+		log.Printf("RabbitMQ connected")
+	}
+
 	// 连接 Redis (可选，用于缓存)
 	cache, err := rediscache.NewFromEnv(&cfg.Redis)
 	if err != nil {
@@ -67,7 +78,7 @@ func main() {
 	}
 
 	//设置路由
-	r := apphttp.SetRouter(sqlDB, cache)
+	r := apphttp.SetRouter(sqlDB, cache, rmq)
 	log.Printf("Server is running on port %d", cfg.Server.Port)
 	if err := r.Run("127.0.0.1:" + strconv.Itoa(cfg.Server.Port)); err != nil {
 		log.Fatalf("Failed to run server: %v", err)
