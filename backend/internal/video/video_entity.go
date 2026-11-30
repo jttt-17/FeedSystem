@@ -41,6 +41,8 @@ type UpdateLikesCountRequest struct {
 	LikesCount int64 `json:"likes_count"`
 }
 
+//Outbox 并不是为了提高性能，而是为了提高消息投递可靠性。
+//它牺牲了一部分数据库开销，换取 MySQL 业务数据和待发送消息之间更可靠的一致性。
 type OutboxMsg struct {
 	ID         uint      `gorm:"primaryKey"`
 	VideoID    uint      `gorm:"index"`
