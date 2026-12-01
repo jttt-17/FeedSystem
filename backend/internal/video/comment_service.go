@@ -133,6 +133,7 @@ func (s *CommentService) GetAll(ctx context.Context, videoID uint) ([]Comment, e
 
 var mentionRegex = regexp.MustCompile(`@(\w+)`)
 
+// @不走MQ，service层修改notifications表
 func (s *CommentService) notifyMentions(ctx context.Context, comment *Comment) {
 	matches := mentionRegex.FindAllStringSubmatch(comment.Content, -1) //-1表示不限制匹配到的数量
 	//matches的格式：
