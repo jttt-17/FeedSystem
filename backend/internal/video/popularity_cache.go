@@ -8,7 +8,7 @@ import (
 	rediscache "github.com/jttt-17/feedsystem/backend/internal/middleware/redis"
 )
 
-// 更新视频流行度缓存
+// 删掉redis中的旧缓存，且更新热榜
 func UpdatePopularityCache(ctx context.Context, cache *rediscache.Client, id uint, change int64) {
 	if cache == nil || id == 0 || change == 0 {
 		return

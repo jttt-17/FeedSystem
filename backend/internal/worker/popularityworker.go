@@ -1,3 +1,4 @@
+// 负责失效缓存（由于like_count或者comment_count变动），且更新热榜
 package worker
 
 import (

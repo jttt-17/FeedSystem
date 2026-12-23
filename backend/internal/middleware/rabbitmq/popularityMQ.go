@@ -13,11 +13,11 @@ type PopularityMQ struct {
 }
 
 const (
-	popularityExchange   = "video.popularity.events" //交换机名称
-	popularityQueue      = "video.popularity.events" //队列名称
-	popularityBindingKey = "video.popularity.*"      //binding key:队列与交换机绑定，*表示匹配一个单词
+	PopularityExchange   = "video.popularity.events" //交换机名称
+	PopularityQueue      = "video.popularity.events" //队列名称
+	PopularityBindingKey = "video.popularity.*"      //binding key:队列与交换机绑定，*表示匹配一个单词
 
-	popularityUpdateRK = "video.popularity.update" //routing key:生产者发送消息时附带的路由标识
+	PopularityUpdateRK = "video.popularity.update" //routing key:生产者发送消息时附带的路由标识
 )
 
 type PopularityEvent struct {
@@ -38,7 +38,7 @@ func NewPopularityMQ(base *RabbitMQ) (*PopularityMQ, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := DeclareTopic(ch, popularityExchange, popularityQueue, popularityBindingKey); err != nil {
+	if err := DeclareTopic(ch, PopularityExchange, PopularityQueue, PopularityBindingKey); err != nil {
 		ch.Close()
 		return nil, err
 	}
@@ -63,5 +63,5 @@ func (p *PopularityMQ) Update(ctx context.Context, videoID uint, change int64) e
 		Change:     change,
 		OccurredAt: time.Now().UTC(),
 	}
-	return PublishJSON(ctx, p.ch, popularityExchange, popularityUpdateRK, event)
+	return PublishJSON(ctx, p.ch, PopularityExchange, PopularityUpdateRK, event)
 }

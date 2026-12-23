@@ -9,12 +9,12 @@ import (
 )
 
 const (
-	commentExchange   = "comment.events"
-	commentQueue      = "comment.events"
-	commentBindingKey = "comment.*"
+	CommentExchange   = "comment.events"
+	CommentQueue      = "comment.events"
+	CommentBindingKey = "comment.*"
 
-	commentPublishRK = "comment.publish"
-	commentDeleteRK  = "comment.delete"
+	CommentPublishRK = "comment.publish"
+	CommentDeleteRK  = "comment.delete"
 )
 
 type CommentEvent struct {
@@ -40,7 +40,7 @@ func NewCommentMQ(base *RabbitMQ) (*CommentMQ, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := DeclareTopic(ch, commentExchange, commentQueue, commentBindingKey); err != nil {
+	if err := DeclareTopic(ch, CommentExchange, CommentQueue, CommentBindingKey); err != nil {
 		ch.Close()
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func NewCommentMQ(base *RabbitMQ) (*CommentMQ, error) {
 }
 
 func (c *CommentMQ) Publish(ctx context.Context, username string, videoID, authorID uint, content string) error {
-	return c.publish(ctx, "publish", commentPublishRK, CommentEvent{
+	return c.publish(ctx, "publish", CommentPublishRK, CommentEvent{
 		Username: username,
 		VideoID:  videoID,
 		AuthorID: authorID,
@@ -57,7 +57,7 @@ func (c *CommentMQ) Publish(ctx context.Context, username string, videoID, autho
 }
 
 func (c *CommentMQ) Delete(ctx context.Context, commentID uint) error {
-	return c.publish(ctx, "delete", commentDeleteRK, CommentEvent{
+	return c.publish(ctx, "delete", CommentDeleteRK, CommentEvent{
 		CommentID: commentID,
 	})
 }
@@ -73,5 +73,5 @@ func (c *CommentMQ) publish(ctx context.Context, action, routingKey string, evt 
 	evt.EventID = id
 	evt.Action = action
 	evt.OccurredAt = time.Now().UTC()
-	return PublishJSON(ctx, c.ch, commentExchange, routingKey, evt)
+	return PublishJSON(ctx, c.ch, CommentExchange, routingKey, evt)
 }

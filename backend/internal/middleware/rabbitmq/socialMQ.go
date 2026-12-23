@@ -15,8 +15,12 @@ type SocialMQ struct {
 }
 
 const (
-	socialExchange = "social.events"
-	socialFollowRK = "social.follow"
+	SocialExchange   = "social.events"
+	SocialQueue      = "social.events"
+	SocialBindingKey = "social.*"
+
+	SocialFollowRK   = "social.follow"
+	SocialUnfollowRK = "social.unfollow"
 )
 
 type SocialEvent struct {
@@ -37,7 +41,7 @@ func NewSocialMQ(base *RabbitMQ) (*SocialMQ, error) {
 		return nil, err
 	}
 
-	if err := DeclareExchange(ch, socialExchange); err != nil {
+	if err := DeclareExchange(ch, SocialExchange); err != nil {
 		ch.Close()
 		return nil, err
 	}
@@ -45,7 +49,7 @@ func NewSocialMQ(base *RabbitMQ) (*SocialMQ, error) {
 }
 
 func (s *SocialMQ) Follow(ctx context.Context, followerID, vloggerID uint) error {
-	return s.publish(ctx, "follow", socialFollowRK, followerID, vloggerID)
+	return s.publish(ctx, "follow", SocialFollowRK, followerID, vloggerID)
 }
 
 func (s *SocialMQ) publish(ctx context.Context, action, routingKey string, followerID, vloggerID uint) error {
@@ -66,7 +70,7 @@ func (s *SocialMQ) publish(ctx context.Context, action, routingKey string, follo
 		VloggerID:  vloggerID,
 		OccurredAt: time.Now().UTC(),
 	}
-	return PublishJSON(ctx, s.ch, socialExchange, routingKey, evt)
+	return PublishJSON(ctx, s.ch, SocialExchange, routingKey, evt)
 }
 
 func DeclareExchange(ch *amqp.Channel, exchange string) error {
