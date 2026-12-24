@@ -14,6 +14,7 @@ import (
 	"github.com/jttt-17/feedsystem/backend/internal/db"
 	mqrabbit "github.com/jttt-17/feedsystem/backend/internal/middleware/rabbitmq"
 	rediscache "github.com/jttt-17/feedsystem/backend/internal/middleware/redis"
+	"github.com/jttt-17/feedsystem/backend/internal/observability"
 	"github.com/jttt-17/feedsystem/backend/internal/video"
 	"github.com/jttt-17/feedsystem/backend/internal/worker"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -157,17 +158,17 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// pprofServer, err := observability.NewPprofServer(
-	// 	"Worker",
-	// 	cfg.ObservabilityConfig.Pprof.Enabled,
-	// 	cfg.ObservabilityConfig.Pprof.WorkerAddr,
-	// )
-	// if err != nil {
-	// 	log.Printf("Failed to start worker pprof server: %v", err)
-	// }
-	// if pprofServer != nil {
-	// 	defer pprofServer.Close()
-	// }
+	pprofServer, err := observability.NewPprofServer(
+		"Worker",
+		cfg.ObservabilityConfig.Pprof.Enabled,
+		cfg.ObservabilityConfig.Pprof.WorkerAddr,
+	)
+	if err != nil {
+		log.Printf("Failed to start worker pprof server: %v", err)
+	}
+	if pprofServer != nil {
+		defer pprofServer.Close()
+	}
 
 	// 每个 Worker 独立 Channel + 自动重连
 	go runWorkerWithRetry(ctx, "LikeWorker", conn, func(ch *amqp.Channel) error {
