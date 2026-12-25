@@ -6,6 +6,10 @@ import (
 
 	"github.com/jttt-17/feedsystem/backend/internal/account"
 	"github.com/jttt-17/feedsystem/backend/internal/config"
+	"github.com/jttt-17/feedsystem/backend/internal/message"
+	"github.com/jttt-17/feedsystem/backend/internal/social"
+	"github.com/jttt-17/feedsystem/backend/internal/video"
+	"github.com/jttt-17/feedsystem/backend/internal/worker"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
@@ -24,7 +28,9 @@ func NewDB(dbcfg config.DatabaseConfig) (*gorm.DB, error) {
 
 func AutoMigrate(db *gorm.DB) error {
 	return db.AutoMigrate(
-		&account.Account{},
+		&account.Account{}, &video.Video{}, &video.Like{}, &video.Comment{},
+		&social.Social{}, &video.OutboxMsg{}, &video.Tag{}, &video.VideoTag{},
+		&message.Message{}, &worker.Notification{},
 	)
 }
 

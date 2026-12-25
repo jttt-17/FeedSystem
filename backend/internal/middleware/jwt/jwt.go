@@ -27,6 +27,7 @@ func JWTAuth(accountRepo *account.AccountRepository, cache *rediscache.Client) g
 					"error": "missing authorization header",
 				},
 			)
+			return
 		}
 
 		//   parts=["Bearer","eyJhbGciOiJIUzI1NiIs..."]

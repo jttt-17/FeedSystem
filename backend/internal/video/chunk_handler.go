@@ -345,7 +345,7 @@ func (h *ChunkUploadHandler) CompleteChunkUpload(c *gin.Context) {
 	root := filepath.Join(".run", "uploads")
 	absDir := filepath.Join(root, relDir)
 
-	if err := os.Mkdir(absDir, 0o755); err != nil {
+	if err := os.MkdirAll(absDir, 0o755); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create output dir"})
 		return
 	}

@@ -238,8 +238,8 @@ func (h *SSEHub) UnreadCountHandler(c *gin.Context) {
 	})
 }
 
-func (h *SSEHub) RegisterRouters(r *gin.Engine, group *gin.RouterGroup) {
-	group.POST("/stream", h.SSEHandler)        //建立sse流
+func (h *SSEHub) RegisterRoutes(r *gin.Engine, group *gin.RouterGroup) {
+	group.GET("/stream", h.SSEHandler)         //建立sse流
 	group.POST("/list", h.ListHandler)         //查询历史消息
 	group.POST("/markRead", h.MarkReadHandler) //标记1条或者全部消息已读
 	group.POST("/unreadCount", h.UnreadCountHandler)

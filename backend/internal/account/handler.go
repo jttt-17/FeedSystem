@@ -251,6 +251,10 @@ func (h *AccountHandler) UploadAvatar(c *gin.Context) {
 	}
 	//生成随机文件名：1保护隐私，2避免通过猜测文件名访问其他文件
 	filename, err := randHex(16)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate filename"})
+		return
+	}
 	filename = filename + ext
 
 	absPath := filepath.Join(dir, filename)

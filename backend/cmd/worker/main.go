@@ -107,12 +107,12 @@ func main() {
 		log.Printf("Redis config error (popularity worker disabled): %v", err)
 		cache = nil
 	} else {
-		pingCtx, cancel := context.WithTimeout(context.Background(), 300*time.Microsecond)
+		pingCtx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 		defer cancel()
 		if err := cache.Ping(pingCtx); err != nil {
 			log.Printf("Redis not available (popularity worker disabled): %v", err)
 			_ = cache.Close()
-			cancel = nil
+			cache = nil
 		} else {
 			defer cache.Close()
 			log.Printf("Redis connected (popularity worker enabled)")
@@ -133,9 +133,6 @@ func main() {
 	topoCh, err := conn.Channel()
 	if err != nil {
 		log.Fatalf("Failed to open topology channel: %v", err)
-	}
-	if err := mqrabbit.DeclareTopic(topoCh, mqrabbit.SocialExchange, mqrabbit.SocialQueue, mqrabbit.SocialBindingKey); err != nil {
-		log.Fatalf("Failed to declare social topology: %v", err)
 	}
 	if err := mqrabbit.DeclareTopic(topoCh, mqrabbit.LikeExchange, mqrabbit.LikeQueue, mqrabbit.LikeBindingKey); err != nil {
 		log.Fatalf("Failed to declare like topology: %v", err)
@@ -182,4 +179,10 @@ func main() {
 			return worker.NewPopularityWorker(ch, cache, mqrabbit.PopularityQueue).Run(ctx)
 		})
 	}
+
+	// 等待退出信号
+	<-ctx.Done()
+	log.Printf("Worker shutting down...")
+	time.Sleep(2 * time.Second) // 等待正在处理的消息完成
+	log.Printf("Worker stopped")
 }

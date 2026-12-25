@@ -1,17 +1,21 @@
 package http
 
 import (
+	"context"
 	"log"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jttt-17/feedsystem/backend/internal/account"
+	"github.com/jttt-17/feedsystem/backend/internal/feed"
+	"github.com/jttt-17/feedsystem/backend/internal/message"
 	"github.com/jttt-17/feedsystem/backend/internal/middleware/jwt"
 	"github.com/jttt-17/feedsystem/backend/internal/middleware/rabbitmq"
 	"github.com/jttt-17/feedsystem/backend/internal/middleware/ratelimit"
 	rediscache "github.com/jttt-17/feedsystem/backend/internal/middleware/redis"
 	"github.com/jttt-17/feedsystem/backend/internal/social"
 	"github.com/jttt-17/feedsystem/backend/internal/video"
+	"github.com/jttt-17/feedsystem/backend/internal/worker"
 	"gorm.io/gorm"
 )
 
@@ -179,6 +183,89 @@ func SetRouter(db *gorm.DB, cache *rediscache.Client, rmq *rabbitmq.RabbitMQ) *g
 	})
 
 	//feed
+	feedRepository := feed.NewFeedRepository(db)
+	feedService := feed.NewFeedService(feedRepository, likeRepository, cache)
+	feedHandler := feed.NewFeedHandler(feedService)
+	feedGroup := r.Group("/feed")
+	feedGroup.Use(jwt.SoftJWTAuth(accountRepository, cache))
+	{
+		feedGroup.POST("/listLatest", feedHandler.ListLatest)
+		feedGroup.POST("/listLikesCount", feedHandler.ListLikesCount)
+		feedGroup.POST("/listByPopularity", feedHandler.ListByPopularity)
+		feedGroup.POST("/listByTag", feedHandler.ListByTag)
+	}
+	protectedFeedGroup := feedGroup.Group("")
+	protectedFeedGroup.Use(jwt.JWTAuth(accountRepository, cache))
+	{
+		protectedFeedGroup.POST("/listByFollowing", feedHandler.ListByFollowing)
+	}
 
+	//message
+	messageRepo := message.NewRepository(db)
+	messageService := message.NewService(messageRepo)
+	messageHandler := message.NewHandler(messageService)
+	messageGroup := r.Group("/message")
+	protectedMessageGroup := messageGroup.Group("")
+	protectedMessageGroup.Use(jwt.JWTAuth(accountRepository, cache))
+	{
+		protectedMessageGroup.POST("/send", messageHandler.Send)
+		protectedMessageGroup.POST("/list", messageHandler.List)
+	}
+
+	timelineMQ, err := rabbitmq.NewTimelineMQ(rmq)
+	if err != nil {
+		log.Printf("timelineMQ init failed (mq disabled): %v", err)
+		timelineMQ = nil
+	}
+	worker.StartOutboxPoller(db, timelineMQ)
+	worker.StartConsumer(timelineMQ, "video.timeline.update.queue", cache, rmq)
+
+	//SSE 通知
+	if rmq != nil {
+		if notifCh, err := rmq.NewChannel(); err == nil {
+			if err := rabbitmq.DeclareTopic(notifCh, "like.events", "notification.like", "like.like"); err != nil {
+				log.Printf("notification like topic init failed: %v", err)
+			}
+			if err := rabbitmq.DeclareTopic(notifCh, "comment.events", "notification.comment", "comment.publish"); err != nil {
+				log.Printf("notification comment topic init failed: %v", err)
+			}
+			if err := rabbitmq.DeclareTopic(notifCh, "social.events", "notification.social", "social.follow"); err != nil {
+				log.Printf("notification social topic init failed: %v", err)
+			}
+			notifCh.Close()
+		}
+	}
+	sseHub := worker.NewSSEHub(db)
+	notifGroup := r.Group("/notification")
+	notifGroup.Use(sseHub.SSERequireAuth())
+	sseHub.RegisterRoutes(r, notifGroup)
+
+	go func() {
+		if rmq != nil {
+			hub := sseHub
+			ctx := context.Background()
+			// 每个 notification worker 独立 Channel + 自动重连
+			for _, q := range []string{"notification.like", "notification.comment", "notification.social"} {
+				go func(queue string) {
+					for {
+						ch, err := rmq.NewChannel()
+						if err != nil {
+							log.Printf("notification-%s: 创建 Channel 失败: %v, 5秒后重试", queue, err)
+							time.Sleep(5 * time.Second)
+							continue
+						}
+						w := worker.NewNotificationWorker(ch, db, queue, hub)
+						if err := w.Run(ctx); err != nil {
+							log.Printf("notification-%s: %v, 5秒后重连...", queue, err)
+						}
+						ch.Close()
+						time.Sleep(5 * time.Second)
+					}
+				}(q)
+			}
+		} else {
+			log.Printf("Notification SSE disabled (MQ not available)")
+		}
+	}()
 	return r
 }

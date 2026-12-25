@@ -15,6 +15,7 @@ import (
 	"github.com/jttt-17/feedsystem/backend/internal/config"
 	"github.com/jttt-17/feedsystem/backend/internal/db"
 	apphttp "github.com/jttt-17/feedsystem/backend/internal/http"
+	"github.com/jttt-17/feedsystem/backend/internal/observability"
 )
 
 func main() {
@@ -75,6 +76,19 @@ func main() {
 			defer cache.Close()
 			log.Printf("Redis connected (cache enabled)")
 		}
+	}
+
+	// Pprof
+	pprofServer, err := observability.NewPprofServer(
+		"API",
+		cfg.ObservabilityConfig.Pprof.Enabled,
+		cfg.ObservabilityConfig.Pprof.ApiAddr,
+	)
+	if err != nil {
+		log.Printf("Failed to start API pprof server: %v", err)
+	}
+	if pprofServer != nil {
+		defer pprofServer.Close()
 	}
 
 	//设置路由
