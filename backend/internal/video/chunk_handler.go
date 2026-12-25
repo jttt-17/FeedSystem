@@ -182,6 +182,7 @@ func (h *ChunkUploadHandler) UploadChunk(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "invalid chunk_index",
 		})
+		return
 	}
 
 	//若缓存中upload信息的UploadedBits显示这个ChunkIndex已经上传成功，则直接return

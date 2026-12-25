@@ -89,6 +89,7 @@ func (h *AccountHandler) ChangePassword(c *gin.Context) {
 		c.JSON(apierror.ClassifyHTTPStatus(err), gin.H{
 			"error": err.Error(),
 		})
+		return
 	}
 
 	if err := h.accountService.ChangePassword(
@@ -112,6 +113,7 @@ func (h *AccountHandler) FindByID(c *gin.Context) {
 		c.JSON(apierror.ClassifyHTTPStatus(err), gin.H{
 			"error": err.Error(),
 		})
+		return
 	}
 
 	if account, err := h.accountService.FindByID(c.Request.Context(), req.ID); err != nil {
@@ -130,6 +132,7 @@ func (h *AccountHandler) FindByUsername(c *gin.Context) {
 		c.JSON(apierror.ClassifyHTTPStatus(err), gin.H{
 			"error": err.Error(),
 		})
+		return
 	}
 
 	if account, err := h.accountService.FindByUsername(c.Request.Context(), req.Username); err != nil {
@@ -148,6 +151,7 @@ func (h *AccountHandler) Login(c *gin.Context) {
 		c.JSON(apierror.ClassifyHTTPStatus(err), gin.H{
 			"error": err.Error(),
 		})
+		return
 	}
 
 	//优化account获取，下面h.accountService.Login也会使用FindByUsername，可以更改一下login的返回值，增加account返回
@@ -187,12 +191,14 @@ func (h *AccountHandler) Logout(c *gin.Context) {
 		c.JSON(apierror.ClassifyHTTPStatus(err), gin.H{
 			"error": err.Error(),
 		})
+		return
 	}
 	//删除redis中的缓存，清空mysql中的token和refreshtoken
 	if err := h.accountService.Logout(c.Request.Context(), accountID); err != nil {
 		c.JSON(500, gin.H{
 			"error": err.Error(),
 		})
+		return
 	}
 
 	c.JSON(200, gin.H{
@@ -211,6 +217,7 @@ func (h *AccountHandler) UploadAvatar(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "miss file",
 		})
+		return
 	}
 	//左移运算：10*2^20=10Mb
 	const maxSize = 10 << 20

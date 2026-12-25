@@ -115,7 +115,7 @@ func (vh *VideoHandler) UploadVideo(c *gin.Context) {
 		return
 	}
 
-	urlPath := path.Join("/static", "video", fmt.Sprintf("%d", authorId), date, filename)
+	urlPath := path.Join("/static", "videos", fmt.Sprintf("%d", authorId), date, filename)
 	c.JSON(http.StatusOK, gin.H{
 		"url":      buildAbsoluteURL(c, urlPath),
 		"play_url": buildAbsoluteURL(c, urlPath),
